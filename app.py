@@ -4,6 +4,7 @@ import base64
 import io
 from flask_cors import CORS
 from db_connection import get_db_connection
+from arduino_servo import activar_servo
 
 # Inicialización de la aplicación Flask
 app = Flask(__name__)
@@ -48,9 +49,9 @@ def login():
 
     mycursor = mydb.cursor(dictionary=True) 
     try:
-        # 1. Búsqueda directa por id_empleado y password
-        # La consulta usa los campos EXACTOS de la tabla: id_empleado y password (texto plano)
-        sql = "SELECT id_empleado, nombre, id_puestos FROM empleados WHERE id_empleado = %s AND contrasena = %s"
+        # La columna de MySQL se llama "contraseña" (con ñ).
+        # Los backticks permiten utilizar el nombre Unicode de forma segura.
+        sql = "SELECT id_empleado, nombre, id_puestos FROM empleados WHERE id_empleado = %s AND `contraseña` = %s"
         mycursor.execute(sql, (employee_id, password)) 
         empleado = mycursor.fetchone()
 
@@ -118,6 +119,9 @@ def registrar_empleado():
 
 @app.route('/registrar_asistencia', methods=['POST'])
 def registrar_asistencia():
+    data = request.json or {}
+    empleado_id = data.get('empleado_id')
+
     # Obtener user_id de múltiples fuentes para mayor compatibilidad
     user_id = None
 
@@ -133,15 +137,12 @@ def registrar_asistencia():
 
     # Si aún no hay user_id, intentar del body
     if not user_id:
-        data = request.json or {}
         user_id = data.get('user_id')
 
     if not user_id:
         return jsonify({'success': False, 'message': 'Usuario no autenticado.'}), 401
 
-    data = request.json
     tipo = data.get('tipo')  # 'entrada' o 'salida'
-    empleado_id = data.get('empleado_id')
 
     if not tipo or not empleado_id:
         return jsonify({'success': False, 'message': 'Faltan datos requeridos.'}), 400
@@ -160,7 +161,12 @@ def registrar_asistencia():
     mycursor = mydb.cursor()
     try:
         # Verificar que el empleado existe
-        mycursor.execute("SELECT nombre FROM empleados WHERE id_empleado = %s", (empleado_id,))
+        mycursor.execute("""
+            SELECT e.nombre, COALESCE(p.nombre_puestos, '') AS puesto
+            FROM empleados e
+            LEFT JOIN puestos p ON e.id_puestos = p.id_puestos
+            WHERE e.id_empleado = %s
+        """, (empleado_id,))
         empleado = mycursor.fetchone()
 
         if not empleado:
@@ -193,12 +199,16 @@ def registrar_asistencia():
         mycursor.execute(sql, val)
         mydb.commit()
 
+        servo = activar_servo(tipo, empleado[1])
+
         return jsonify({
             'success': True,
             'message': f'{tipo.capitalize()} registrada correctamente.',
             'empleado': empleado[0],  # nombre
+            'puesto': empleado[1],
             'fecha': fecha_actual,
-            'hora': hora_actual
+            'hora': hora_actual,
+            'servo': servo
         })
 
     except mysql.connector.Error as err:
@@ -376,7 +386,7 @@ def registrar_empleado_real():
         sql = """
         INSERT INTO empleados
         (id_empleado, fotoperfil, nombre, apellido1, apellido2, hora_comida_entrada, hora_comida_salida,
-         hora_entrada_puesto, hora_salida_puesto, id_puestos, id_sucursal, contrasena)
+         hora_entrada_puesto, hora_salida_puesto, id_puestos, id_sucursal, `contraseña`)
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         """
         val = (id_empleado, fotoperfil, nombre, apellido1, apellido2 or None, hora_comida_entrada or None,
@@ -1203,6 +1213,8 @@ def after_request(response):
     # Headers CORS adicionales para desarrollo
     response.headers.add('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-User-ID')
     response.headers.add('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,OPTIONS')
+    # Permitir que las páginas servidas por Flask utilicen la cámara.
+    response.headers['Permissions-Policy'] = 'camera=(self)'
     # Headers para multimedia y cámara
     if request.path.endswith(('.html', '.htm', '.js')):
         response.headers['Cross-Origin-Embedder-Policy'] = 'require-corp'

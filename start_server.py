@@ -17,11 +17,12 @@ def check_requirements():
         import flask
         import flask_cors
         import mysql.connector
+        import serial
         print("✅ Todas las dependencias están instaladas")
         return True
     except ImportError as e:
         print(f"❌ Falta instalar dependencias: {e}")
-        print("Ejecuta: pip install flask flask-cors mysql-connector-python")
+        print("Ejecuta: pip install flask flask-cors mysql-connector-python pyserial")
         return False
 
 def check_database_connection():

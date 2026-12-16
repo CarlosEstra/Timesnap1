@@ -15,13 +15,29 @@ const empleadosBody = document.getElementById("empleadosBody");
 const filtroFechaSelect = document.getElementById("filtroFecha");
 const filtroPuestoSelect = document.getElementById("filtroPuesto");
 const filtroSucursalSelect = document.getElementById("filtroSucursal");
+const kpiEmployees = document.getElementById("kpiEmployees");
+const kpiActive = document.getElementById("kpiActive");
+const kpiHours = document.getElementById("kpiHours");
+const kpiDelays = document.getElementById("kpiDelays");
+const sidebarDelayCount = document.getElementById("sidebarDelayCount");
+
+function actualizarResumen(empleados = []) {
+  const totalHoras = empleados.reduce((total, empleado) => {
+    const horas = Number.parseFloat(empleado.horas_trabajadas);
+    return total + (Number.isFinite(horas) ? horas : 0);
+  }, 0);
+
+  kpiEmployees.textContent = empleados.length;
+  kpiActive.textContent = empleados.length;
+  kpiHours.textContent = `${totalHoras.toLocaleString('es-MX', { maximumFractionDigits: 1 })} h`;
+}
 
 // Variable para almacenar todos los empleados (sin filtrar)
 let todosLosEmpleados = [];
 
 // Función para cargar empleados desde el backend con filtro de tiempo
 async function cargarEmpleados(filtroTiempo = 'hoy') {
-  empleadosBody.innerHTML = '<tr><td colspan="9" style="text-align:center">Cargando...</td></tr>';
+  reportBody.innerHTML = '<tr><td colspan="9" class="table-message">Cargando reporte…</td></tr>';
 
   try {
     console.log(`📡 Cargando asistencia filtrada (${filtroTiempo})...`);
@@ -53,7 +69,7 @@ async function cargarEmpleados(filtroTiempo = 'hoy') {
 function mostrarError(mensaje) {
   empleadosBody.innerHTML = `
     <tr>
-      <td colspan="9" style="text-align: center; color: red; padding: 20px;">
+      <td colspan="9" class="table-message table-message-error">
         ❌ ${mensaje}
       </td>
     </tr>
@@ -67,11 +83,12 @@ function cargarTabla(listaEmpleados, rangoFecha = '') {
   if (listaEmpleados.length === 0) {
     empleadosBody.innerHTML = `
       <tr>
-        <td colspan="9" style="text-align: center; padding: 20px;">
+      <td colspan="9" class="table-message">
           📝 No hay registros de asistencia en el período seleccionado
         </td>
       </tr>
     `;
+    actualizarResumen([]);
     return;
   }
 
@@ -80,20 +97,22 @@ function cargarTabla(listaEmpleados, rangoFecha = '') {
 
     tr.innerHTML = `
       <td><input type="checkbox" class="rowCheck" data-id="${emp.id}"></td>
-      <td style="font-weight: bold;">${emp.nombre || 'N/A'}</td>
-      <td style="font-weight: bold;">${emp.puesto || 'N/A'}</td>
-      <td style="font-weight: bold;">${emp.sucursal || 'N/A'}</td>
-      <td style="font-weight: bold;">${rangoFecha}</td>
-      <td style="font-weight: bold;">${emp.horas_trabajadas || 0}</td>
+      <td class="employee-name">${emp.nombre || 'N/A'}</td>
+      <td>${emp.puesto || 'N/A'}</td>
+      <td>${emp.sucursal || 'N/A'}</td>
+      <td>${rangoFecha}</td>
+      <td>${emp.horas_trabajadas || 0}</td>
       <td>
         <span class="badge green">Activo</span>
       </td>
       <td>-</td>
-      <td class="actions-dots">⋮</td>
+      <td class="actions-dots"><span class="material-symbols-rounded" aria-hidden="true">more_vert</span></td>
     `;
 
     empleadosBody.appendChild(tr);
   });
+
+  actualizarResumen(listaEmpleados);
 }
 
 // Define color según estado
@@ -355,7 +374,7 @@ const totalRetrasosDiv = document.getElementById('totalRetrasos');
 
 // Función para mostrar modal de notificaciones
 async function mostrarNotificaciones(filtro = 'hoy') {
-  notificationsBody.innerHTML = '<tr><td colspan="7" style="text-align:center">Cargando notificaciones...</td></tr>';
+  notificationsBody.innerHTML = '<tr><td colspan="7" class="table-message">Cargando notificaciones…</td></tr>';
 
   try {
     console.log(`📡 Cargando notificaciones de retrasos (${filtro})...`);
@@ -372,6 +391,8 @@ async function mostrarNotificaciones(filtro = 'hoy') {
       console.log(`✅ ${data.total_retrasos} retrasos encontrados`);
       cargarTablaNotificaciones(data.retrasos);
       totalRetrasosDiv.textContent = `Total: ${data.total_retrasos} retrasos`;
+      kpiDelays.textContent = data.total_retrasos;
+      sidebarDelayCount.textContent = data.total_retrasos;
     } else {
       console.error('❌ Error cargando notificaciones:', data.message);
       mostrarErrorNotificaciones('Error al cargar notificaciones: ' + data.message);
@@ -386,7 +407,7 @@ async function mostrarNotificaciones(filtro = 'hoy') {
 function mostrarErrorNotificaciones(mensaje) {
   notificationsBody.innerHTML = `
     <tr>
-      <td colspan="7" style="text-align: center; color: red; padding: 20px;">
+      <td colspan="7" class="table-message table-message-error">
         ❌ ${mensaje}
       </td>
     </tr>
@@ -400,7 +421,7 @@ function cargarTablaNotificaciones(retrasos) {
   if (retrasos.length === 0) {
     notificationsBody.innerHTML = `
       <tr>
-        <td colspan="7" style="text-align: center; padding: 20px;">
+        <td colspan="7" class="table-message">
           ✅ No hay retrasos en el período seleccionado
         </td>
       </tr>
@@ -420,12 +441,12 @@ function cargarTablaNotificaciones(retrasos) {
     }
 
     tr.innerHTML = `
-      <td style="font-weight: bold;">${retraso.nombre || 'N/A'}</td>
+      <td class="employee-name">${retraso.nombre || 'N/A'}</td>
       <td>${retraso.puesto || 'N/A'}</td>
       <td>${retraso.sucursal || 'N/A'}</td>
       <td>${retraso.fecha}</td>
       <td>${retraso.hora_entrada_oficial}</td>
-      <td style="color: #dc3545; font-weight: bold;">${retraso.hora_entrada_real}</td>
+      <td class="late-time">${retraso.hora_entrada_real}</td>
       <td>
         <span class="retraso-badge ${retrasoClass}">${retraso.tiempo_retraso}</span>
       </td>
@@ -534,7 +555,7 @@ filtroSucursalSelect.addEventListener('change', aplicarFiltros);
 // Modificar la función cargarEmpleados para almacenar los datos
 const cargarEmpleadosOriginal = cargarEmpleados;
 cargarEmpleados = async function(filtroTiempo = 'hoy') {
-  empleadosBody.innerHTML = '<tr><td colspan="9" style="text-align:center">Cargando...</td></tr>';
+  empleadosBody.innerHTML = '<tr><td colspan="9" class="table-message">Aplicando filtros…</td></tr>';
 
   try {
     console.log(`📡 Cargando asistencia filtrada (${filtroTiempo})...`);
@@ -598,7 +619,7 @@ async function generarReporte() {
     return;
   }
 
-  reportBody.innerHTML = '<tr><td colspan="9" style="text-align:center">Cargando reporte...</td></tr>';
+  reportBody.innerHTML = '<tr><td colspan="9" class="table-message">Cargando reporte…</td></tr>';
 
   try {
     console.log(`📊 Generando reporte de retrasos del ${fechaInicio} al ${fechaFin}...`);
@@ -628,7 +649,7 @@ async function generarReporte() {
 function mostrarErrorReporte(mensaje) {
   reportBody.innerHTML = `
     <tr>
-      <td colspan="9" style="text-align: center; color: red; padding: 20px;">
+      <td colspan="9" class="table-message table-message-error">
         ❌ ${mensaje}
       </td>
     </tr>
@@ -642,7 +663,7 @@ function cargarTablaReporte(retrasos) {
   if (retrasos.length === 0) {
     reportBody.innerHTML = `
       <tr>
-        <td colspan="9" style="text-align: center; padding: 20px;">
+        <td colspan="9" class="table-message">
           ✅ No hay retrasos en el período seleccionado
         </td>
       </tr>
@@ -665,12 +686,12 @@ function cargarTablaReporte(retrasos) {
 
     tr.innerHTML = `
       <td><input type="checkbox" class="reportCheck" data-id="${retraso.id_empleado}-${retraso.fecha}"></td>
-      <td style="font-weight: bold;">${retraso.nombre_completo}</td>
+      <td class="employee-name">${retraso.nombre_completo}</td>
       <td>${retraso.puesto}</td>
       <td>${retraso.sucursal}</td>
       <td>${retraso.fecha}</td>
       <td>${retraso.hora_entrada_oficial}</td>
-      <td style="color: #dc3545; font-weight: bold;">${retraso.hora_entrada_real}</td>
+      <td class="late-time">${retraso.hora_entrada_real}</td>
       <td>
         <span class="retraso-badge ${retrasoClass}">${retraso.tiempo_retraso}</span>
       </td>
@@ -736,8 +757,8 @@ function generarGraficos(retrasos) {
       datasets: [{
         label: 'Número de retrasos',
         data: Object.values(retrasosPorEmpleado),
-        backgroundColor: '#007bff',
-        borderColor: '#0056b3',
+        backgroundColor: '#B86B84',
+        borderColor: '#212121',
         borderWidth: 1
       }]
     },
@@ -767,7 +788,7 @@ function generarGraficos(retrasos) {
       labels: ['Normales (≤30 min)', 'Moderados (30-60 min)', 'Severos (>60 min)'],
       datasets: [{
         data: [severidadCounts.normal, severidadCounts.moderate, severidadCounts.severe],
-        backgroundColor: ['#ffc107', '#fd7e14', '#dc3545'],
+        backgroundColor: ['#FFDF7F', '#E0B94F', '#B86B84'],
         borderWidth: 1
       }]
     },
@@ -791,8 +812,8 @@ function generarGraficos(retrasos) {
       datasets: [{
         label: 'Retrasos por día',
         data: fechasOrdenadas.map(fecha => retrasosPorDia[fecha]),
-        borderColor: '#28a745',
-        backgroundColor: 'rgba(40, 167, 69, 0.1)',
+        borderColor: '#212121',
+        backgroundColor: '#DADADA',
         borderWidth: 2,
         fill: true
       }]
@@ -944,7 +965,7 @@ async function descargarPDF() {
           scale: 2,
           useCORS: true,
           allowTaint: true,
-          backgroundColor: '#ffffff'
+          backgroundColor: '#EAEAEA'
         });
 
         const imgData = canvas.toDataURL('image/png');
@@ -984,6 +1005,26 @@ window.addEventListener('click', (event) => {
 
 // Cargar empleados al iniciar la página
 document.addEventListener('DOMContentLoaded', async () => {
+  const userName = localStorage.getItem('user_name') || 'Administrador';
+  const userRole = localStorage.getItem('user_puesto') || 'Administrador';
+  const currentUserName = document.getElementById('currentUserName');
+  const currentUserRole = document.getElementById('currentUserRole');
+  const userAvatar = document.getElementById('userAvatar');
+  const currentDate = document.getElementById('currentDate');
+  const refreshTable = document.getElementById('refreshTable');
+
+  currentUserName.textContent = userName;
+  currentUserRole.textContent = userRole;
+  userAvatar.textContent = userName.trim().charAt(0).toUpperCase() || 'A';
+  currentDate.textContent = new Intl.DateTimeFormat('es-MX', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  }).format(new Date());
+
+  refreshTable.addEventListener('click', () => cargarEmpleados(filtroFechaSelect.value));
+
   // Cargar opciones de filtros
   await cargarOpcionesFiltros();
   // Cargar datos iniciales (filtro 'hoy' por defecto)

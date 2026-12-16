@@ -3,7 +3,7 @@ import mysql.connector
 # --- CONFIGURACIÓN Y CONEXIÓN A MYSQL ---
 DB_CONFIG = {
     'user': 'root',
-    'password': '140223',
+    'password': '1234',
     'host': 'localhost',
     'database': 'timesnapbd'
 }

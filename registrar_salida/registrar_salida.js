@@ -189,28 +189,70 @@ window.addEventListener('DOMContentLoaded', () => {
 
     // --- Control de la Cámara ---
 
+    function getCameraErrorMessage(error) {
+        const isEmbedded = window.self !== window.top;
+
+        if (!window.isSecureContext) {
+            return 'La cámara requiere un contexto seguro. Abre TimeSnap desde http://127.0.0.1:5000 en Edge o Chrome; no abras el archivo HTML directamente.';
+        }
+
+        if (isEmbedded && error.name === 'NotAllowedError') {
+            return 'El navegador integrado de VS Code bloqueó el permiso de cámara. Abre http://127.0.0.1:5000 en Microsoft Edge o Google Chrome.';
+        }
+
+        switch (error.name) {
+            case 'NotAllowedError':
+            case 'SecurityError':
+                return 'El permiso de cámara está bloqueado. En Edge o Chrome, pulsa el icono de cámara/candado junto a la dirección, permite la cámara para 127.0.0.1 y recarga la página.';
+            case 'NotFoundError':
+            case 'DevicesNotFoundError':
+                return 'No se encontró una cámara disponible. Revisa que esté conectada y habilitada en Windows.';
+            case 'NotReadableError':
+            case 'TrackStartError':
+                return 'La cámara está ocupada o Windows no puede iniciarla. Cierra Cámara, Teams, Zoom y otras aplicaciones que puedan estar utilizándola.';
+            case 'OverconstrainedError':
+                return 'La cámara no admite la configuración solicitada. Recarga la página para usar la configuración automática.';
+            default:
+                return `No se pudo iniciar la cámara (${error.name || 'error desconocido'}). ${error.message || ''}`.trim();
+        }
+    }
+
     async function startCamera() {
         try {
             // Verifica soporte para getUserMedia
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                alert('Tu navegador no soporta el acceso a la cámara.');
-                return;
+                throw new Error('Este navegador no ofrece la API de cámara. Abre TimeSnap en Microsoft Edge o Google Chrome.');
             }
-            
-            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+
+            if (videoElement.srcObject) {
+                videoElement.srcObject.getTracks().forEach(track => track.stop());
+            }
+
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    width: { ideal: 640 },
+                    height: { ideal: 480 },
+                    facingMode: { ideal: 'user' }
+                },
+                audio: false
+            });
             videoElement.srcObject = stream;
             videoElement.style.display = 'block';
             await videoElement.play();
+            console.log('✅ Cámara iniciada correctamente');
+            return true;
         } catch (err) {
             console.error('No se puede acceder a la cámara', err);
-            // Mensaje de ayuda para el usuario
-            alert('No se puede acceder a la cámara. Asegúrate de estar en un servidor local (Live Server) y de haber otorgado los permisos.');
+            alert(`📷 ${getCameraErrorMessage(err)}`);
+            return false;
         }
     }
     
     // Inicializar aplicación
     async function initializeApp() {
-        await startCamera();
+        if (!await startCamera()) {
+            return;
+        }
         await loadCurrentUserFace();
     }
 
@@ -342,7 +384,11 @@ window.addEventListener('DOMContentLoaded', () => {
 
             if (result.success) {
                 // ✅ REGISTRO EXITOSO EN BASE DE DATOS
-                alert(`🎉 ¡REGISTRO COMPLETADO CON ÉXITO!\n\n✅ Salida registrada para: ${result.empleado}\n📅 Fecha: ${result.fecha}\n🕐 Hora: ${result.hora}\n\nTu asistencia ha sido guardada correctamente.`);
+                const servoMessage = result.servo?.success
+                    ? `✅ Servo del puesto ${result.puesto} activado en ${result.servo.port}.`
+                    : `⚠️ Asistencia guardada, pero el servo no respondió: ${result.servo?.message || 'error desconocido'}`;
+                console.log('🔧 Estado del servo:', result.servo);
+                alert(`🎉 ¡REGISTRO COMPLETADO CON ÉXITO!\n\n✅ Salida registrada para: ${result.empleado}\n📌 Puesto: ${result.puesto || 'Sin puesto'}\n📅 Fecha: ${result.fecha}\n🕐 Hora: ${result.hora}\n\n${servoMessage}`);
 
                 // Reset para nueva salida si es necesario
                 initializeButtons();

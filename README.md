@@ -111,6 +111,24 @@ Timesnap1/
 - **Reconocimiento Facial**: face-api.js
 - **Multimedia**: WebRTC, MediaDevices API
 
+### Tres servomotores por puesto
+
+El sketch `arduino/TimeSnapServo/TimeSnapServo.ino` asigna los servos así:
+
+- Barrendero: D9
+- Bodega: D10
+- Administrador: D11
+
+Después de guardar la asistencia, Flask obtiene el puesto del empleado y envía
+un comando como `ENTRADA:BARRENDERO` o `SALIDA:BODEGA`. Ejecuta
+`configurar_puestos_servos.sql` si Bodega o Barrendero todavía no existen en la
+tabla `puestos`, y después asigna cada empleado al puesto correcto desde el
+dashboard.
+
+Con tres SG90 se recomienda una fuente externa regulada de 5 V. Conecta el
+GND de esa fuente al GND del Arduino; no alimentes los tres servos desde el pin
+5V del Arduino si existe carga mecánica.
+
 ## 🔧 Configuración Avanzada
 
 ### Base de Datos

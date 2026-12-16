@@ -3,144 +3,119 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Registrar Empleado</title>
-  <link rel="stylesheet" href="../global.css">
+  <meta name="theme-color" content="#212121">
+  <title>TimeSnap | Registrar empleado</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="registrar.css">
 </head>
 <body>
-
-<header class="topbar">
-    <div class="logo-container">
-        <img src="logo.png" class="logo-img" alt="Logo">
-    </div>
-    <h1 style="color:white;">Registrar Empleado</h1>
-    <div class="actions">
-        <button onclick="window.location.href='../dashboardweb/web.html'"> Volver</button>
-    </div>
-</header>
-
-<div class="form-container">
-
-  <!-- IZQUIERDA: Foto -->
-  <div class="photo-section">
-      <div class="camera-container">
-          <video id="video" autoplay playsinline style="width: 100%; height: 180px; object-fit: cover; border-radius: 8px; background: #000;"></video>
-          <canvas id="canvas" style="display: none;"></canvas>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Navegación principal">
+      <div class="brand">
+        <span class="brand-mark material-symbols-rounded" aria-hidden="true">schedule</span>
+        <span><strong>TimeSnap</strong><small>Control de asistencia</small></span>
       </div>
-      <button type="button" id="btnTakePhoto" style="margin-top: 10px; padding: 8px 16px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer;">📸 Tomar Foto</button>
-      <img id="preview" class="preview" src="assets/user-default.png" alt="Foto de perfil" style="display: none;">
+
+      <nav class="sidebar-nav">
+        <p class="nav-label">Administración</p>
+        <a class="nav-item" href="../dashboardweb/web.html"><span class="nav-icon material-symbols-rounded" aria-hidden="true">dashboard</span>Resumen</a>
+        <a class="nav-item active" href="registrar.html" aria-current="page"><span class="nav-icon material-symbols-rounded" aria-hidden="true">person_add</span>Nuevo empleado</a>
+      </nav>
+
+      <div class="sidebar-note">
+        <span class="sidebar-note-icon material-symbols-rounded" aria-hidden="true">face</span>
+        <div><strong>Registro facial</strong><small>Captura una fotografía clara y frontal.</small></div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="page-header">
+        <div>
+          <p class="eyebrow">Administración de personal</p>
+          <h1>Registrar empleado</h1>
+          <p class="page-subtitle">Agrega los datos laborales y configura el reconocimiento facial.</p>
+        </div>
+        <a class="btn btn-outline" href="../dashboardweb/web.html"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>Volver al panel</a>
+      </header>
+
+      <form id="employeeForm" class="registration-layout">
+        <aside class="camera-card">
+          <div class="section-heading">
+            <p class="eyebrow">Identidad visual</p>
+            <h2>Fotografía de perfil</h2>
+            <p>Centra el rostro, mira de frente y procura tener buena iluminación.</p>
+          </div>
+
+          <div class="camera-frame">
+            <video id="video" autoplay playsinline aria-label="Vista previa de la cámara"></video>
+            <canvas id="canvas" hidden></canvas>
+            <img id="preview" class="preview" src="assets/user-default.png" alt="Vista previa de la fotografía capturada">
+            <span class="camera-corner camera-corner-one" aria-hidden="true"></span>
+            <span class="camera-corner camera-corner-two" aria-hidden="true"></span>
+            <span class="camera-corner camera-corner-three" aria-hidden="true"></span>
+            <span class="camera-corner camera-corner-four" aria-hidden="true"></span>
+          </div>
+
+          <button type="button" id="btnTakePhoto" class="btn btn-accent btn-block"><span class="material-symbols-rounded" aria-hidden="true">photo_camera</span>Capturar fotografía</button>
+
+          <div class="camera-tip">
+            <span class="material-symbols-rounded" aria-hidden="true">info</span>
+            <p>La fotografía se utilizará para identificar al empleado durante sus registros de entrada y salida.</p>
+          </div>
+        </aside>
+
+        <section class="form-card">
+          <div class="form-card-header">
+            <div><p class="eyebrow">Información general</p><h2>Datos del empleado</h2></div>
+            <span class="required-note">* Campos obligatorios</span>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-title"><span>01</span><div><h3>Información personal</h3><p>Datos utilizados para identificar al colaborador.</p></div></div>
+            <div class="form-grid">
+              <label class="field"><span>Nombre(s) *</span><input type="text" id="nombre" autocomplete="given-name" required></label>
+              <label class="field"><span>Apellido paterno *</span><input type="text" id="apellidoP" autocomplete="family-name" required></label>
+              <label class="field"><span>Apellido materno</span><input type="text" id="apellidoM" autocomplete="additional-name"></label>
+              <label class="field"><span>Contraseña</span><input type="password" id="contrasena" autocomplete="new-password" placeholder="Predeterminada: 1234"></label>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-title"><span>02</span><div><h3>Asignación laboral</h3><p>Selecciona la ubicación y función del empleado.</p></div></div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="sucursal">Sucursal *</label>
+                <div class="compound-control"><select id="sucursal" required><option value="">Selecciona una sucursal</option></select><button type="button" class="add-button" id="addSucursal" aria-label="Agregar sucursal" title="Agregar sucursal"><span class="material-symbols-rounded" aria-hidden="true">add</span></button></div>
+              </div>
+              <div class="field">
+                <label for="puesto">Puesto *</label>
+                <div class="compound-control"><select id="puesto" required><option value="">Selecciona un puesto</option></select><button type="button" class="add-button" id="addPuesto" aria-label="Agregar puesto" title="Agregar puesto"><span class="material-symbols-rounded" aria-hidden="true">add</span></button></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-title"><span>03</span><div><h3>Horario laboral</h3><p>Define la jornada y el intervalo de comida.</p></div></div>
+            <div class="form-grid form-grid-times">
+              <label class="field"><span>Hora de entrada</span><input type="time" id="horaEntrada"></label>
+              <label class="field"><span>Hora de salida</span><input type="time" id="horaSalida"></label>
+              <label class="field"><span>Inicio de comida</span><input type="time" id="comidaEntrada"></label>
+              <label class="field"><span>Fin de comida</span><input type="time" id="comidaSalida"></label>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <a class="btn btn-outline" href="../dashboardweb/web.html">Cancelar</a>
+            <button type="submit" class="btn btn-dark"><span class="material-symbols-rounded" aria-hidden="true">person_add</span>Registrar empleado</button>
+          </div>
+        </section>
+      </form>
+    </main>
   </div>
 
-  <!-- DERECHA: Formulario -->
-  <form id="employeeForm">
-
-      <div class="form-group">
-          <label>Nombre(s)</label>
-          <input type="text" id="nombre">
-      </div>
-
-      <div class="form-group">
-          <label>Apellido paterno</label>
-          <input type="text" id="apellidoP">
-      </div>
-
-      <div class="form-group">
-          <label>Apellido materno</label>
-          <input type="text" id="apellidoM">
-      </div>
-
-      <div class="form-group">
-          <label>Contraseña</label>
-          <input type="password" id="contrasena">
-      </div>
-
-      <div class="form-group">
-          <label>Sucursal</label>
-          <select id="sucursal">
-            <option value="">Selecciona una</option>
-          </select>
-          <button type="button" class="btn-small" id="addSucursal">Agregar</button>
-      </div>
-
-      <div class="form-group">
-          <label>Puesto</label>
-          <select id="puesto">
-            <option value="">Selecciona un puesto</option>
-          </select>
-          <button type="button" class="btn-small" id="addPuesto">Agregar</button>
-      </div>
-
-      <div class="form-times">
-          <div style="max-width: 200px;" >
-              <label>Hora entrada</label>
-              <input type="time" id="horaEntrada">
-          </div>
-
-          <div style="max-width: 200px;">
-              <label>Hora salida</label>
-              <input type="time" id="horaSalida">
-          </div>
-      </div>
-
-      <div class="form-times">
-          <div
-          style="max-width: 200px;">
-              <label>Comida (entrada)</label>
-              <input type="time" id="comidaEntrada">
-          </div>
-          <div style="max-width: 200px;">
-              <label>Comida (salida)</label>
-              <input type="time" id="comidaSalida">
-          </div>
-      </div>
-
-      <button type="submit" class="btn-guardar">Registrar</button>
-
-  </form>
-
-</div>
-
-<!-- Face API Scripts -->
-<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
-<script>
-  // Cargar modelos de face-api.js
-  async function loadModels() {
-    try {
-      // Intentar con diferentes URLs de modelos
-      const urls = [
-        'https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/weights/',
-        'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.2.0/model/',
-        'https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights/'
-      ];
-
-      for (const baseUrl of urls) {
-        try {
-          console.log('Intentando cargar modelos desde:', baseUrl);
-          await Promise.all([
-            faceapi.nets.tinyFaceDetector.loadFromUri(baseUrl),
-            faceapi.nets.faceLandmark68Net.loadFromUri(baseUrl),
-            faceapi.nets.faceRecognitionNet.loadFromUri(baseUrl)
-          ]);
-          console.log('✅ Modelos de face-api.js cargados exitosamente desde:', baseUrl);
-          return true;
-        } catch (urlError) {
-          console.warn('URL falló:', baseUrl, urlError);
-          continue;
-        }
-      }
-
-      console.error('❌ No se pudieron cargar los modelos desde ninguna URL');
-      return false;
-    } catch (error) {
-      console.error('❌ Error cargando modelos de face-api.js:', error);
-      return false;
-    }
-  }
-
-  // Iniciar carga de modelos
-  loadModels();
-</script>
-
-<script src="registrar.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+  <script src="registrar.js"></script>
 </body>
 </html>
